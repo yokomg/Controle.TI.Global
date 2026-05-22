@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Controle de Notebooks</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, sans-serif;
+}
+
+body{
+    background:#0f172a;
+    color:white;
+    padding:30px;
+}
+
+.container{
+    max-width:1400px;
+    margin:auto;
+}
+
+.header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:30px;
+    flex-wrap:wrap;
+    gap:20px;
+}
+
+.title h1{
+    font-size:32px;
+}
+
+.title p{
+    color:#94a3b8;
+    margin-top:5px;
+}
+
+.cards{
+    display:flex;
+    gap:15px;
+    flex-wrap:wrap;
+}
+
+.card{
+    background:#1e293b;
+    padding:20px;
+    border-radius:14px;
+    min-width:180px;
+}
+
+.card h3{
+    color:#94a3b8;
+    font-size:14px;
+}
+
+.card span{
+    font-size:30px;
+    font-weight:bold;
+}
+
+.main{
+    background:#111827;
+    border-radius:20px;
+    overflow:hidden;
+}
+
+.form-section{
+    padding:30px;
+    border-bottom:1px solid #334155;
+}
+
+.form-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:15px;
+}
+
+.input-group{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+}
+
+input{
+    background:#0f172a;
+    border:1px solid #334155;
+    padding:14px;
+    border-radius:10px;
+    color:white;
+    outline:none;
+}
+
+input:focus{
+    border-color:#2563eb;
+}
+
+.buttons{
+    display:flex;
+    gap:10px;
+    margin-top:20px;
+    flex-wrap:wrap;
+}
+
+button{
+    border:none;
+    padding:14px 20px;
+    border-radius:10px;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+.btn-save{
+    background:#2563eb;
+    color:white;
+}
+
+.btn-clear{
+    background:#334155;
+    color:white;
+}
+
+.table-section{
+    padding:30px;
+}
+
+.search{
+    margin-bottom:20px;
+}
+
+.search input{
+    width:100%;
+}
+
+.table-container{
+    overflow:auto;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+th{
+    background:#0f172a;
+    text-align:left;
+    padding:15px;
+}
+
+td{
+    padding:15px;
+    border-top:1px solid #1e293b;
+}
+
+tr:hover{
+    background:#1e293b;
+}
+
+.tag{
+    background:#1d4ed8;
+    padding:6px 10px;
+    border-radius:999px;
+    font-size:12px;
+}
+
+.actions{
+    display:flex;
+    gap:10px;
+}
+
+.btn-edit{
+    background:#f59e0b;
+    color:white;
+}
+
+.btn-delete{
+    background:#ef4444;
+    color:white;
+}
+
+.empty{
+    text-align:center;
+    padding:40px;
+    color:#94a3b8;
+}
+
+@media(max-width:768px){
+
+    body{
+        padding:15px;
+    }
+
+    .form-section,
+    .table-section{
+        padding:20px;
+    }
+
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+
+        <div class="title">
+            <h1>💻 Controle de Notebooks</h1>
+            <p>Gerenciamento corporativo</p>
+        </div>
+
+        <div class="cards">
+
+            <div class="card">
+                <h3>Total Equipamentos</h3>
+                <span id="totalEquipamentos">0</span>
+            </div>
+
+            <div class="card">
+                <h3>Funcionários</h3>
+                <span id="totalFuncionarios">0</span>
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="main">
+
+        <div class="form-section">
+
+            <div class="form-grid">
+
+                <div class="input-group">
+                    <label>Funcionário</label>
+                    <input type="text" id="funcionario">
+                </div>
+
+                <div class="input-group">
+                    <label>Patrimônio</label>
+                    <input type="text" id="patrimonio">
+                </div>
+
+                <div class="input-group">
+                    <label>Marca</label>
+                    <input type="text" id="marca">
+                </div>
+
+                <div class="input-group">
+                    <label>Modelo</label>
+                    <input type="text" id="modelo">
+                </div>
+
+                <div class="input-group">
+                    <label>Número Série</label>
+                    <input type="text" id="serie">
+                </div>
+
+            </div>
+
+            <div class="buttons">
+
+                <button class="btn-save" onclick="salvarNotebook()">
+                    💾 Salvar
+                </button>
+
+                <button class="btn-clear" onclick="limparCampos()">
+                    Limpar
+                </button>
+
+            </div>
+
+        </div>
+
+        <div class="table-section">
+
+            <div class="search">
+                <input
+                    type="text"
+                    id="busca"
+                    placeholder="Pesquisar..."
+                    onkeyup="renderizarTabela()"
+                >
+            </div>
+
+            <div class="table-container">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Funcionário</th>
+                            <th>Patrimônio</th>
+                            <th>Marca</th>
+                            <th>Modelo</th>
+                            <th>Série</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="tabela"></tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+/* =========================================
+   CONFIGURE AQUI
+========================================= */
+
+const SUPABASE_URL = "https://lxttuohtayewetiwfwav.supabase.co";
+
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx4dHR1b2h0YXlld2V0aXdmd2F2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk0MzEwNDUsImV4cCI6MjA5NTAwNzA0NX0.9USsuTNp5Gfiqnzo2Cf_E3k51PJzBCCFFLrEx1oguYg";
+
+const supabaseClient = supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+/* ========================================= */
+
+let notebooks = [];
+
+let editandoId = null;
+
+/* ========================================= */
+
+async function carregarNotebooks(){
+
+    const { data, error } = await supabaseClient
+        .from("notebooks")
+        .select("*")
+        .order("id", { ascending:false });
+
+    if(error){
+
+        console.error(error);
+
+        alert("Erro ao carregar dados");
+
+        return;
+    }
+
+    notebooks = data;
+
+    atualizarDashboard();
+
+    renderizarTabela();
+}
+
+/* ========================================= */
+
+function atualizarDashboard(){
+
+    document.getElementById("totalEquipamentos")
+        .innerText = notebooks.length;
+
+    const funcionarios = [
+        ...new Set(notebooks.map(n => n.funcionario))
+    ];
+
+    document.getElementById("totalFuncionarios")
+        .innerText = funcionarios.length;
+}
+
+/* ========================================= */
+
+function limparCampos(){
+
+    funcionario.value = "";
+    patrimonio.value = "";
+    marca.value = "";
+    modelo.value = "";
+    serie.value = "";
+
+    editandoId = null;
+}
+
+/* ========================================= */
+
+async function salvarNotebook(){
+
+    const notebook = {
+
+        funcionario: funcionario.value.trim(),
+        patrimonio: patrimonio.value.trim(),
+        marca: marca.value.trim(),
+        modelo: modelo.value.trim(),
+        serie: serie.value.trim()
+
+    };
+
+    if(
+        !notebook.funcionario ||
+        !notebook.patrimonio ||
+        !notebook.marca ||
+        !notebook.modelo ||
+        !notebook.serie
+    ){
+        alert("Preencha todos os campos");
+        return;
+    }
+
+    try{
+
+        if(editandoId){
+
+            const { error } = await supabaseClient
+                .from("notebooks")
+                .update(notebook)
+                .eq("id", editandoId);
+
+            if(error) throw error;
+
+        }else{
+
+            const { error } = await supabaseClient
+                .from("notebooks")
+                .insert([notebook]);
+
+            if(error) throw error;
+        }
+
+        limparCampos();
+
+        carregarNotebooks();
+
+    }catch(error){
+
+        console.error(error);
+
+        alert(error.message);
+    }
+}
+
+/* ========================================= */
+
+function editarNotebook(id){
+
+    const notebook = notebooks.find(n => n.id === id);
+
+    funcionario.value = notebook.funcionario;
+    patrimonio.value = notebook.patrimonio;
+    marca.value = notebook.marca;
+    modelo.value = notebook.modelo;
+    serie.value = notebook.serie;
+
+    editandoId = id;
+
+    window.scrollTo({
+        top:0,
+        behavior:"smooth"
+    });
+}
+
+/* ========================================= */
+
+async function excluirNotebook(id){
+
+    const confirmar = confirm(
+        "Deseja excluir este equipamento?"
+    );
+
+    if(!confirmar) return;
+
+    const { error } = await supabaseClient
+        .from("notebooks")
+        .delete()
+        .eq("id", id);
+
+    if(error){
+
+        console.error(error);
+
+        alert("Erro ao excluir");
+
+        return;
+    }
+
+    carregarNotebooks();
+}
+
+/* ========================================= */
+
+function renderizarTabela(){
+
+    const tabela = document.getElementById("tabela");
+
+    const busca = document
+        .getElementById("busca")
+        .value
+        .toLowerCase();
+
+    tabela.innerHTML = "";
+
+    const filtrados = notebooks.filter(n =>
+
+        n.funcionario.toLowerCase().includes(busca) ||
+        n.patrimonio.toLowerCase().includes(busca) ||
+        n.marca.toLowerCase().includes(busca) ||
+        n.modelo.toLowerCase().includes(busca) ||
+        n.serie.toLowerCase().includes(busca)
+
+    );
+
+    if(filtrados.length === 0){
+
+        tabela.innerHTML = `
+            <tr>
+                <td colspan="6" class="empty">
+                    Nenhum equipamento encontrado
+                </td>
+            </tr>
+        `;
+
+        return;
+    }
+
+    filtrados.forEach(notebook => {
+
+        tabela.innerHTML += `
+
+            <tr>
+
+                <td>${notebook.funcionario}</td>
+
+                <td>
+                    <span class="tag">
+                        ${notebook.patrimonio}
+                    </span>
+                </td>
+
+                <td>${notebook.marca}</td>
+
+                <td>${notebook.modelo}</td>
+
+                <td>${notebook.serie}</td>
+
+                <td>
+
+                    <div class="actions">
+
+                        <button
+                            class="btn-edit"
+                            onclick="editarNotebook(${notebook.id})"
+                        >
+                            Editar
+                        </button>
+
+                        <button
+                            class="btn-delete"
+                            onclick="excluirNotebook(${notebook.id})"
+                        >
+                            Excluir
+                        </button>
+
+                    </div>
+
+                </td>
+
+            </tr>
+
+        `;
+    });
+}
+
+/* ========================================= */
+
+carregarNotebooks();
+
+</script>
+
+</body>
+</html>
